@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "sindereve" , email = "sindereve850live@gmail.com"}
 ]
-requires-python = "==3.14"
+requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.165.0",
     "mypy>=2.4.1",
