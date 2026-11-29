@@ -1,0 +1,33 @@
+[project]
+name = "dat"
+version = "0.1.1"
+description = "Backend service"
+readme = "README.md"
+authors = [
+    { name = "sindereve" , email = "sindereve850live@gmail.com"}
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi[standard]>=0.165.0",
+    "mypy>=2.4.1",
+    "uvicorn>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+show_error_codes = true
+pretty = true
+exclude = ["tests/", "backend/tests/"]
+mypy_path = "backend" # or "." if use mypy in this dir
+explicit_package_bases = true
