@@ -26,7 +26,7 @@ Use lowercase, hyphen-separated names: `feature/user-auth`, `fix/token-expiry`.
 ## Code quality
 
 All services must pass their CI checks before merge. CI is the source of
-truth — if it's green locally but red in CI, CI wins.
+truth - if it's green locally but red in CI, CI wins.
 
 Rules that apply everywhere:
 - No `--no-verify` on commits unless agreed in the PR.
@@ -36,5 +36,5 @@ Rules that apply everywhere:
 
 ## Services
 
-- **Backend** — setup and checks: [`backend/README.md`](backend/README.md)
-- **Frontend** — setup and checks: [`frontend/README.md`](frontend/README.md)
+- **Backend** - setup and checks: [`backend/README.md`](backend/README.md)
+- **Frontend** - setup and checks: [`frontend/README.md`](frontend/README.md)
