@@ -26,3 +26,5 @@ strict = true
 show_error_codes = true
 pretty = true
 exclude = ["tests/"]
+mypy_path = "backend"
+explicit_package_bases = true

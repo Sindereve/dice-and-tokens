@@ -13,4 +13,4 @@ repos:
         additional_dependencies:
           - "fastapi[standard]>=0.165.0"
           - "uvicorn>=0.55.0"
-        args: [--config-file=pyproject.toml]
+        args: ["--config-file=backend/pyproject.toml", "--explicit-package-bases"]
