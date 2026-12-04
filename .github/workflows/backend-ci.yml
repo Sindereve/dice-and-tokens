@@ -5,10 +5,23 @@ name: Backend CI
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main, dev ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [ main, dev ]
     paths:
       - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-backend:
@@ -32,11 +45,17 @@ jobs:
       - name: Set up Python
         run: uv python install
 
-      - name: Run Ruff
-        uses: astral-sh/ruff-action@v3
-
       - name: Install dependencies
-        run: uv sync --locked --all-extras --dev
+        run: uv sync --locked --all-extras
+
+      - name: Run Ruff
+        run: uv run ruff check .
+
+      - name: Check formatting
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy src main.py
 
       - name: Run tests
         run: uv run pytest
