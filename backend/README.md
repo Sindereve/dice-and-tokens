@@ -38,23 +38,22 @@ Logs always go to stderr and to `src/logs/YYYY-MM-DD.log`.
 
 ### Development
 
-The service reads `SERVER_HOST` and `SERVER_PORT` from `.env` or the
-environment. Start it with auto-reload enabled:
+The service reads `SERVER_HOST`, `SERVER_PORT` and `LOG_LEVEL` from `.env`
+(or the environment). Start it with auto-reload enabled:
 
 ```bash
 uv run python dev.py
 ```
 
 `dev.py` always runs a single process with reload enabled; use it only for
-local development. Environment variables take precedence over values from
-`.env`.
+local development.
 
 ### Production
 
-Run uvicorn directly with the required number of workers:
+Run uvicorn directly with the required host, port and number of workers:
 
 ```bash
-uv run uvicorn main:app --host <your-host> --port <your-port> --workers z
+uv run uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
 ```
 
 ## Code quality checks
