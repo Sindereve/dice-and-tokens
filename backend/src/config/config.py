@@ -21,8 +21,6 @@ class ServerSettings(BaseSettings):
 
     host: str = Field(..., description='Host name')
     port: int = Field(..., description='Port number')
-    reload: bool = Field(..., description='Reload service')
-    workers: int = Field(..., description='Count workers')
 
     model_config = SettingsConfigDict(
         env_prefix='SERVER_',
