@@ -1,9 +1,11 @@
+"""HTTP API package."""
+
 from fastapi import APIRouter
 
-from .healt import router
+from .health import router
 
 routers = APIRouter()
 
 routers.include_router(router)
 
-__all__ = ["routers"]
+__all__ = ['routers']

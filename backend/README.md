@@ -12,37 +12,48 @@ FastAPI backend service.
 From the `backend/` directory:
 
 ```bash
-uv sync --all-groups
+uv sync --locked --all-extras
 ```
 
 This creates `.venv` and installs all dependencies, including the dev
-group (`pytest`, `ruff`, `mypy`, `pre-commit`).
+group (`pytest`, `ruff`, `mypy`, `pre-commit`). The command matches the
+one used in CI; `--locked` fails if `uv.lock` is out of date, so run
+`uv lock` after changing dependencies.
 
 ## Environment variables
 
 Configuration is read from environment variables (and optionally a `.env`
-file). Copy the example file and fill in the
-values:
+file) by `pydantic-settings` see in `src/config/config.py`. 
+
+Copy the example file and adjust the values:
 
 ```bash
 cp .env.example .env
 ```
 
+Logging is configured with [loguru](https://github.com/Delgan/loguru).
+Logs always go to stderr and to `src/logs/YYYY-MM-DD.log`.
+
 ## Running the server
 
-For development (auto-reload on code changes):
+### Development
+
+The service reads `SERVER_HOST`, `SERVER_PORT` and `LOG_LEVEL` from `.env`
+(or the environment). Start it with auto-reload enabled:
 
 ```bash
-uv run fastapi dev main.py
+uv run python dev.py
 ```
 
-The server will be available at <http://127.0.0.1:8000>,
-and the docs at <http://127.0.0.1:8000/docs>.
+`dev.py` always runs a single process with reload enabled; use it only for
+local development.
 
-For production (no auto-reload):
+### Production
+
+Run uvicorn directly with the required host, port and number of workers:
 
 ```bash
-uv run uvicorn main:app --host 0.0.0.0 --port 8000
+uv run uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
 ```
 
 ## Code quality checks
@@ -57,13 +68,14 @@ uv run pre-commit run --all-files
 Individually:
 
 ```bash
-uv run ruff check .        # linter
-uv run ruff format .       # formatter
-uv run mypy src main.py    # type checking
-uv run pytest              # tests
+uv run ruff check .             # linter
+uv run ruff format .            # formatter
+uv run mypy src main.py dev.py  # type checking
+uv run pytest                   # tests
 ```
 
 > **Note.** ruff and mypy run in isolated pre-commit environments.
-> For mypy, runtime deps (`fastapi`, `uvicorn`) are listed in
-> `additional_dependencies` in `.pre-commit-config.yaml` — when adding
-> new runtime dependencies, duplicate them there.
+> For mypy, runtime deps (`fastapi`, `uvicorn`, `pydantic-settings`,
+> `loguru`) are listed in `additional_dependencies` in
+> `.pre-commit-config.yaml` — when adding new runtime dependencies,
+> duplicate them there.

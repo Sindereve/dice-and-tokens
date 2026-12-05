@@ -9,6 +9,8 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.165.0",
+    "loguru>=0.8.0",
+    "pydantic-settings>=2.16.3",
     "uvicorn>=0.55.0",
 ]
 
@@ -23,14 +25,34 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "Q000",
+    "CPY001",
+    "D203",
+    "D213",
+    "COM812",
+    "ISC001",
+]
+
 [tool.ruff.lint.isort]
 known-first-party = ["main", "src"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests are expected to use plain asserts.
+"tests/**" = ["S101"]
+
+[tool.ruff.format]
+quote-style = "single"
+
 
 [tool.mypy]
 python_version = "3.14"
 strict = true
 show_error_codes = true
 pretty = true
+plugins = ["pydantic.mypy"]
 exclude = ["tests/", "backend/tests/"]
 mypy_path = "backend" # or "." if use mypy in this dir
 explicit_package_bases = true

@@ -1,7 +1,5 @@
-from fastapi import FastAPI
+"""ASGI entry point for the backend service."""
 
-from src.api import routers
+from src.app import create_app
 
-app = FastAPI(title="DAT Backend", version="0.1.0")
-
-app.include_router(routers)
+app = create_app()
