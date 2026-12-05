@@ -39,6 +39,10 @@ ignore = [
 [tool.ruff.lint.isort]
 known-first-party = ["main", "src"]
 
+[tool.ruff.lint.per-file-ignores]
+# Tests are expected to use plain asserts.
+"tests/**" = ["S101"]
+
 [tool.ruff.format]
 quote-style = "single"
 
