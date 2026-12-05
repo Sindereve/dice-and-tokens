@@ -36,11 +36,11 @@ class LoggingSettings(BaseSettings):
 
     level: LogLevel = Field(..., description='Minimum log level')
     format: str = Field(default=DEFAULT_LOG_FORMAT, description='Format of log records')
-    file: str | None = Field(
-        None,
-        description='Log file path; logs go only to stderr when unset',
+    file: str = Field(
+        default='src/logs/{time:YYYY-MM-DD}.log',
+        description='Log file path, relative to the backend root',
     )
-    rotation: str = Field(default='10 MB', description='Log file rotation threshold')
+    rotation: str = Field(default='00:00', description='Log file rotation threshold')
     retention: str = Field(
         default='7 days', description='How long rotated files are kept'
     )
