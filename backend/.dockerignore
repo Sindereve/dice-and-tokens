@@ -1,0 +1,19 @@
+# Local environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pre-commit/
+src/logs/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# VCS and local editor files
+.git/
+.gitignore
+.vscode/
