@@ -56,6 +56,52 @@ Run uvicorn directly with the required host, port and number of workers:
 uv run uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
 ```
 
+## Docker
+
+The `Dockerfile` builds a production image: multi-stage, dependencies
+installed from `uv.lock`, and the service runs as a non-root user.
+
+Build and run from the repository root:
+
+```bash
+docker build -t dice-and-tokens-backend ./backend
+docker run --rm -p 8000:8000 dice-and-tokens-backend
+```
+
+Or use Compose, which also persists logs in a named volume:
+
+```bash
+cp backend/.env.example backend/.env   # app settings
+cp .env.example .env                   # compose settings
+docker compose up --build
+docker compose logs -f backend
+docker compose down
+```
+
+Environment is configured in two places:
+
+- `backend/.env` (application settings) is passed into the container via
+  Compose `env_file`.
+- The root `.env` is used only by Compose for `${BACKEND_PORT}` and
+  `${IMAGE_TAG}` substitution.
+
+Values under `environment:` in `docker-compose.yml` take precedence over
+`env_file`, and the image defaults are used when neither is set. As a result,
+`SERVER_HOST=0.0.0.0` and `SERVER_PORT=8000` are always pinned inside the
+container. The API listens on port `8000` inside the container; change the
+published host port with `BACKEND_PORT` (for example,
+`BACKEND_PORT=8080 docker compose up`), not with `SERVER_PORT`.
+
+Inspect the final configuration with `docker compose config`.
+
+Uvicorn starts with a single worker. To use more workers, override the
+command in Compose or `docker run`, for example:
+
+```bash
+docker run --rm -p 8000:8000 dice-and-tokens-backend \
+  uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
+```
+
 ## Code quality checks
 
 Configured via `pre-commit`, runs automatically on `git commit`.

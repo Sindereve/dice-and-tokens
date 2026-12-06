@@ -1,0 +1,31 @@
+name: dice-and-tokens
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: dice-and-tokens-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      # Application settings; copy backend/.env.example to backend/.env.
+      # Optional, so the image defaults still work without a file.
+      - path: ./backend/.env
+        required: false
+    environment:
+      # Pin the in-container address. Use BACKEND_PORT for the host port.
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "8000"
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - backend-logs:/app/src/logs
+    stop_grace_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  backend-logs:
