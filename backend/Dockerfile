@@ -42,7 +42,7 @@ COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --from=builder --chown=app:app /app/src /app/src
 COPY --from=builder --chown=app:app /app/main.py /app/main.py
 
-RUN mkdir -p /app/src/logs && chown -R app:app /app/src/logs
+RUN mkdir -p /app/src/logs /app/data && chown -R app:app /app/src/logs /app/data
 
 USER app
 
