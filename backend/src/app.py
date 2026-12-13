@@ -10,6 +10,7 @@ from loguru import logger
 
 from src.api import routers
 from src.config import get_settings
+from src.core.llm import LLMConnectionStore
 from src.observability import setup_logging
 
 if TYPE_CHECKING:
@@ -40,5 +41,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=app_settings.app_version,
         lifespan=lifespan,
     )
+    app.state.llm_store = LLMConnectionStore()
     app.include_router(routers)
     return app

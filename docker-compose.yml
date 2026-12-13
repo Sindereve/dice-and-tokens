@@ -20,6 +20,7 @@ services:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
       - backend-logs:/app/src/logs
+      - backend-data:/app/data
     stop_grace_period: 10s
     logging:
       driver: json-file
@@ -29,3 +30,4 @@ services:
 
 volumes:
   backend-logs:
+  backend-data:
