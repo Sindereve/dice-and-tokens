@@ -34,6 +34,18 @@ cp .env.example .env
 Logging is configured with [loguru](https://github.com/Delgan/loguru).
 Logs always go to stderr and to `src/logs/YYYY-MM-DD.log`.
 
+## API
+
+Endpoints are versioned under `/api/v1`; only the `/health` probe is
+unversioned. Each version lives in `src/api/v<N>/` and each group of endpoints
+in a folder named after its router, for example
+`src/api/v1/llm/{router,schemas,service}.py`.
+
+## LLM
+
+LLM calls go through [Pydantic AI](https://ai.pydantic.dev/) and work with any
+OpenAI-compatible API (OpenRouter, OpenAI, a local Ollama, ...).
+
 ## Running the server
 
 ### Development
@@ -122,6 +134,6 @@ uv run pytest                   # tests
 
 > **Note.** ruff and mypy run in isolated pre-commit environments.
 > For mypy, runtime deps (`fastapi`, `uvicorn`, `pydantic-settings`,
-> `loguru`) are listed in `additional_dependencies` in
+> `loguru`, `pydantic-ai-slim`) are listed in `additional_dependencies` in
 > `.pre-commit-config.yaml` — when adding new runtime dependencies,
 > duplicate them there.
