@@ -1,52 +1,91 @@
-# Contributing to fami
+# Разработка fami
 
-## Development workflow
-
-Branch from `dev` and open pull requests against `dev`. Reserve `main` for releases.
-See the [three-iteration plan](docs/fami.md) for the mobile app and API scope.
-
-Set up the backend and install the Git hook from the repository root.
+Сверяйте задачи с [планом продукта](docs/fami.md) и [принципами проекта](docs/principles.md).
+Из корня репозитория установите зависимости backend и Git-хук.
 
 ```bash
 uv sync --project backend --locked
 backend/.venv/bin/pre-commit install --config backend/.pre-commit-config.yaml
 ```
 
-## Commits
+Хуки запускают Ruff и mypy из окружения backend через `uv run --locked`.
+Проверки выполняются для всего backend при изменении файлов в его каталоге.
 
-All commits follow [Conventional Commits](https://www.conventionalcommits.org/):
+Архитектурные решения оформляем по [правилам ADR](docs/decisions/README.md).
+При выборе пакетов и обновлении версий соблюдайте [политику зависимостей](docs/dependencies.md).
 
-```
-<type>(<scope>): <short description>
-```
+При подготовке задачи используйте [правила планирования](docs/iterations.md).
+Для операций с пользовательскими данными проверьте [права доступа](docs/access-control.md).
+При изменении хранения оцените влияние на [восстановление](docs/recovery.md).
 
-Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`.
-Scope is the service: `backend`, `frontend`, or `repo` for root-level changes
-(e.g. `feat(backend): ...`, `chore(repo): update CI`).
+## Definition of Done
 
-## Branches
+[Единый чек-лист готовности задачи](.github/pull_request_template.md)
+обязателен для разработчиков и ИИ-агентов. Применяйте его и при работе
+без PR. Проверяйте каждый пункт с учётом характера задачи. Например,
+при исправлении текста документации проверьте ссылки и примеры, а проверку
+миграций отметьте как неприменимую, если схема БД не менялась.
 
-`feature/<short-name>`, `fix/<short-name>`, `chore/<short-name>`.
-Use lowercase, hyphen-separated names: `feature/user-auth`, `fix/token-expiry`.
+Автор фиксирует результаты проверок и открытые вопросы. Если работа выполнена
+локально, а CI или ревью ещё ожидаются, укажите это в отчёте. Для слияния
+обязательны успешные применимые проверки CI и минимум одно одобрение
+ревьюера. Самостоятельное ревью автора не заменяет это одобрение.
 
-## Pull requests
+[Правила управления техническим долгом](docs/technical-debt.md) определяют
+сроки устранения и порядок ревизии перед итерацией. Перед выпуском проверьте,
+что нет открытых задач P0. Для работы шаблона в репозитории нужна метка
+`tech-debt`.
 
-- One logical change per PR.
-- CI must be green before merge.
-- At least one approving review.
+## Ветки и pull requests
 
-## Code quality
+В `dev` объединяем разработку, в `main` выпускаем стабильные версии.
+Прямые push в обе ветки запрещены. Используйте короткие имена в нижнем
+регистре с дефисами, например `feature/user-auth`.
 
-All services must pass their CI checks before merge. CI is the source of
-truth - if it's green locally but red in CI, CI wins.
+| Задача | Ветка | откуда → куда |
+| --- | --- | --- |
+| Новая функция | `feature/<name>` | `dev` → `dev` |
+| Исправление | `fix/<name>` | `dev` → `dev` |
+| Техническая задача | `chore/<name>` | `dev` → `dev` |
+| Срочное исправление релиза | `hotfix/<name>` | `main` → `main` |
 
-Rules that apply everywhere:
-- No `--no-verify` on commits unless agreed in the PR.
-- Fix root causes; don't suppress warnings (`# type: ignore`, lint disables)
-  without a comment explaining why.
-- New code must be covered by tests where it makes sense.
+Для веток из таблицы используйте Squash and Merge. Для планового релиза
+откройте PR из `dev` в `main` и выберите Merge Commit. После hotfix откройте
+отдельный PR из `main` в `dev` и также выберите Merge Commit. Так обе ветки
+сохраняют общую историю уже выпущенных задач.
 
-## Services
+- Обычный PR решает одну логическую задачу. Опишите изменения и результаты проверок.
+- Для слияния нужны минимум одно одобрение ревьюера и успешное прохождение
+  всех применимых проверок CI. При расхождении с локальным результатом решает CI.
+- Проверьте итоговое сообщение коммита.
+- Не используйте `--no-verify` без согласования в PR. Устраняйте причины
+  предупреждений. Любое подавление поясняйте в коде.
+- Проверяйте новое поведение тестами. См. [стандарты тестирования](docs/testing.md),
+  [проверки backend](backend/README.md) и [проверки мобильного приложения](frontend/README.md).
 
-- **Backend** - setup and checks: [`backend/README.md`](backend/README.md)
-- **Mobile app** - [setup and checks](frontend/README.md)
+## Коммиты
+
+Пишите сообщения на английском по [Conventional Commits](https://www.conventionalcommits.org/).
+Формат заголовка — `<type>(<scope>): <short description>`.
+
+- Типы — `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`.
+- Область — `backend`, `frontend`, имя отдельного сервиса или `repo` для общих изменений.
+- Пример — `fix(backend): reject expired invitations`.
+
+## Релизы и журнал изменений
+
+Используем Semantic Versioning. Для несовместимых изменений увеличиваем
+MAJOR, для совместимых функций — MINOR, для совместимых исправлений — PATCH.
+Тег ставим на выпущенный коммит в `main`.
+
+- Общий релиз получает тег `vX.Y.Z`.
+- Независимо выпускаемые сервисы ведут собственную нумерацию.
+  Формат тега — `<service>/vX.Y.Z`, где имя совпадает с каталогом сервиса
+  в корне репозитория, например `backend/v1.2.0`.
+
+При отправке тега GitHub Actions формирует CHANGELOG в сводке запуска.
+За начало диапазона берём предыдущий тег той же серии в основной линии
+`main`. Включаем заголовки всех новых коммитов, кроме самих слияний.
+Так у каждой задачи из `dev` остаётся отдельная строка. Для сервиса
+учитываются только изменения в его каталоге. При первом релизе берём
+всю доступную историю. В описании релизного PR перечислите вошедшие задачи.
