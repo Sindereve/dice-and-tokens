@@ -1,0 +1,40 @@
+name: Internal Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: Backend origin reachable from the phone (e.g. http://192.168.1.100:8000)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - run: npm run build:apk
+        env:
+          EXPO_PUBLIC_API_URL: ${{ inputs.api_url }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: fami-internal
+          path: frontend/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
