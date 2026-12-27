@@ -1,5 +1,11 @@
 {
   "extends": "expo/tsconfig.base",
-  "compilerOptions": { "types": ["jest", "node"], "strict": true, "paths": { "@/*": ["./src/*"] } },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.tsx", "expo-env.d.ts"]
+  "compilerOptions": {
+    "types": ["jest", "node"],
+    "strict": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.tsx"]
 }
