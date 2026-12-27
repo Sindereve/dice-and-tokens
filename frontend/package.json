@@ -10,7 +10,7 @@
     "start": "expo start --go",
     "android": "expo start --go --android",
     "build:apk": "bash scripts/build-apk.sh",
-    "lint": "eslint src tests",
+    "lint": "eslint src tests && node --test scripts/check-layers.cjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
