@@ -66,7 +66,7 @@ class LoggingSettings(BaseSettings):
 class Settings(BaseSettings):
     """Application settings loaded from environment variables and `.env`."""
 
-    app_name: str = Field('DAT Backend', description='FastAPI application title')
+    app_name: str = Field('fami Backend', description='FastAPI application title')
     app_version: str = Field('-', description='Version reported by the API')
     environment: str = Field('development', description='Environment name')
     debug: bool = Field(

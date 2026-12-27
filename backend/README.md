@@ -76,8 +76,8 @@ installed from `uv.lock`, and the service runs as a non-root user.
 Build and run from the repository root:
 
 ```bash
-docker build -t dice-and-tokens-backend ./backend
-docker run --rm -p 8000:8000 dice-and-tokens-backend
+docker build -t fami-backend ./backend
+docker run --rm -p 8000:8000 fami-backend
 ```
 
 Or use Compose, which also persists logs in a named volume:
@@ -110,7 +110,7 @@ Uvicorn starts with a single worker. To use more workers, override the
 command in Compose or `docker run`, for example:
 
 ```bash
-docker run --rm -p 8000:8000 dice-and-tokens-backend \
+docker run --rm -p 8000:8000 fami-backend \
   uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
 ```
 

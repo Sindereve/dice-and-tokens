@@ -228,3 +228,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local tool settings and credentials
+.agents/
+.aws/
+.codex/

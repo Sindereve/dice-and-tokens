@@ -241,7 +241,7 @@ wheels = [
 ]
 
 [[package]]
-name = "dat"
+name = "fami"
 version = "0.1.1"
 source = { virtual = "." }
 dependencies = [

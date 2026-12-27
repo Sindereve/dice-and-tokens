@@ -1,11 +1,11 @@
-name: dice-and-tokens
+name: fami
 
 services:
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    image: dice-and-tokens-backend:${IMAGE_TAG:-latest}
+    image: fami-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file:
       # Application settings; copy backend/.env.example to backend/.env.
