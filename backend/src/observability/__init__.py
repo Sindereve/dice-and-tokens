@@ -1,9 +1,5 @@
-"""Observability setup for the application.
+"""Application logging and HTTP observability."""
 
-Currently configures logging; metrics and tracing belong here as the service
-grows.
-"""
-
-from .logging import setup_logging
+from src.observability.logging import setup_logging
 
 __all__ = ['setup_logging']

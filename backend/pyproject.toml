@@ -9,8 +9,10 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
+    "dishka>=1.10.1",
     "fastapi[standard]>=0.165.0",
     "loguru>=0.8.0",
+    "prometheus-client>=0.27.0",
     "psycopg[binary]>=3,<4",
     "pydantic-settings>=2.16.3",
     "sqlalchemy[asyncio]>=2,<3",
@@ -19,10 +21,14 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "factory-boy>=3.3.3",
+    "faker>=40.83.0",
+    "import-linter>=2.18",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
 ]
 
@@ -30,10 +36,21 @@ dev = [
 pythonpath = ["."]
 asyncio_default_fixture_loop_scope = "function"
 
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint.flake8-quotes]
+inline-quotes = "single"
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
-    "Q000",
     "CPY001",
     "D203",
     "D213",
@@ -58,10 +75,46 @@ strict = true
 show_error_codes = true
 pretty = true
 plugins = ["pydantic.mypy"]
-exclude = ["tests/", "backend/tests/"]
 mypy_path = "backend" # or "." if use mypy in this dir
 explicit_package_bases = true
 
 [tool.ruff.lint.flake8-type-checking]
 # FastAPI inspects parameter annotations at runtime.
 exempt-modules = ["typing", "typing_extensions", "fastapi", "src.db.session"]
+
+[tool.importlinter]
+root_package = "src"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Presentation layer dependencies"
+type = "forbidden"
+source_modules = ["src.modules.*.presentation"]
+forbidden_modules = ["src.modules.*.domain", "src.modules.*.infrastructure", "src.db", "sqlalchemy"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Application layer dependencies"
+type = "forbidden"
+source_modules = ["src.modules.*.application"]
+forbidden_modules = ["src.modules.*.presentation", "src.modules.*.infrastructure", "src.db", "sqlalchemy"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Domain layer dependencies"
+type = "forbidden"
+source_modules = ["src.modules.*.domain"]
+forbidden_modules = ["src.modules.*.presentation", "src.modules.*.application", "src.modules.*.infrastructure", "src.db", "sqlalchemy", "fastapi", "dishka"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Infrastructure layer dependencies"
+type = "forbidden"
+source_modules = ["src.modules.*.infrastructure"]
+forbidden_modules = ["src.modules.*.presentation"]
+allow_indirect_imports = true
+
+[tool.coverage.report]
+precision = 2
+
+include_namespace_packages = true

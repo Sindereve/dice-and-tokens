@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter
 
-from .health import router as health_router
-from .v1 import router as v1_router
+from src.api.health import router as health_router
+from src.api.v1 import router as v1_router
 
 routers = APIRouter()
 
