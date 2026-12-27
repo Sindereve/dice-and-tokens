@@ -7,9 +7,11 @@ from typing import TYPE_CHECKING
 
 from fastapi import FastAPI
 from loguru import logger
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from src.api import routers
 from src.config import get_settings
+from src.db.engine import create_engine
 from src.observability import setup_logging
 
 if TYPE_CHECKING:
@@ -32,8 +34,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app_settings.app_version,
             app_settings.environment,
         )
-        yield
-        logger.info('Stopping {}', app_settings.app_name)
+        engine = create_engine(app_settings.db)
+        app.state.sessions = async_sessionmaker(engine, expire_on_commit=False)
+        try:
+            yield
+        finally:
+            await engine.dispose()
+            logger.info('Stopping {}', app_settings.app_name)
 
     app = FastAPI(
         title=app_settings.app_name,
