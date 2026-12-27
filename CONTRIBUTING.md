@@ -49,4 +49,4 @@ Rules that apply everywhere:
 ## Services
 
 - **Backend** - setup and checks: [`backend/README.md`](backend/README.md)
-- **Mobile app** - [development plan](frontend/README.md)
+- **Mobile app** - [setup and checks](frontend/README.md)
