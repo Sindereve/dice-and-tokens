@@ -75,21 +75,24 @@ jobs:
       - name: Check formatting
         run: uv run ruff format --check .
 
-      - name: Type check
-        run: uv run mypy src migrations main.py dev.py
+      - name: Check architecture
+        run: uv run lint-imports --no-cache
 
-      - name: Run unit tests
-        run: uv run pytest tests/unit
+      - name: Type check
+        run: uv run mypy src migrations main.py dev.py tests
 
       - name: Verify migrations
         run: |
           uv run alembic upgrade head
-          uv run alembic downgrade -1
+          uv run alembic downgrade base
           uv run alembic upgrade head
           uv run alembic check
 
-      - name: Run integration tests
-        run: uv run pytest tests/integration
+      - name: Verify PostgreSQL backup and restore
+        run: docker exec -i -e PGUSER=fami "${{ job.services.postgres.id }}" bash -s < scripts/check-restore.sh
+
+      - name: Run test suite and enforce coverage thresholds
+        run: bash scripts/test-coverage.sh
 
   compose:
     runs-on: ubuntu-latest
