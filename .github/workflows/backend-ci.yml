@@ -9,11 +9,15 @@ on:
     branches: [ main, dev ]
     paths:
       - 'backend/**'
+      - 'docker-compose.yml'
+      - '.env.example'
       - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [ main, dev ]
     paths:
       - 'backend/**'
+      - 'docker-compose.yml'
+      - '.env.example'
       - '.github/workflows/backend-ci.yml'
 
 permissions:
@@ -25,6 +29,20 @@ concurrency:
 
 jobs:
   test-backend:
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: fami
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: fami_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U fami -d fami_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DB_NAME: fami_test
+      DB_PASSWORD: ci-only
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -58,7 +76,33 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Type check
-        run: uv run mypy src main.py
+        run: uv run mypy src migrations main.py dev.py
 
-      - name: Run tests
-        run: uv run pytest
+      - name: Run unit tests
+        run: uv run pytest tests/unit
+
+      - name: Verify migrations
+        run: |
+          uv run alembic upgrade head
+          uv run alembic downgrade -1
+          uv run alembic upgrade head
+          uv run alembic check
+
+      - name: Run integration tests
+        run: uv run pytest tests/integration
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Start PostgreSQL, migrate and check readiness
+        run: |
+          cp backend/.env.example backend/.env
+          docker compose up --build -d
+          curl --fail --retry 15 --retry-delay 2 --retry-connrefused --max-time 5 http://localhost:8000/ready
+      - name: Show service logs
+        if: failure()
+        run: docker compose logs
+      - name: Remove CI containers and volumes
+        if: always()
+        run: docker compose down -v
