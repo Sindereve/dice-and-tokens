@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LogLevel = Literal['TRACE', 'DEBUG', 'INFO', 'SUCCESS', 'WARNING', 'ERROR', 'CRITICAL']
@@ -63,6 +63,19 @@ class LoggingSettings(BaseSettings):
     )
 
 
+class DatabaseSettings(BaseSettings):
+    """PostgreSQL connection settings."""
+
+    model_config = SettingsConfigDict(env_prefix='DB_', env_file='.env', extra='ignore')
+    host: str = 'localhost'
+    port: int = Field(5432, ge=1, le=65535)
+    name: str = 'fami'
+    user: str = 'fami'
+    password: SecretStr = Field(min_length=1)
+    pool_size: int = Field(5, gt=0)
+    max_overflow: int = Field(10, ge=0)
+
+
 class Settings(BaseSettings):
     """Application settings loaded from environment variables and `.env`."""
 
@@ -73,6 +86,7 @@ class Settings(BaseSettings):
         default=False, description='Enable loguru backtrace/diagnose output'
     )
 
+    db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     server: ServerSettings = Field(default_factory=ServerSettings)
     log: LoggingSettings = Field(default_factory=LoggingSettings)
 
