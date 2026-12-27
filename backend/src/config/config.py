@@ -9,10 +9,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 LogLevel = Literal['TRACE', 'DEBUG', 'INFO', 'SUCCESS', 'WARNING', 'ERROR', 'CRITICAL']
 
 DEFAULT_LOG_FORMAT = (
-    '<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | '
+    '<green>{time:YYYY-MM-DD HH:mm:ss.SSS!UTC}</green> | '
     '<level>{level: <8}</level> | '
     '<cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - '
-    '<level>{message}</level>'
+    '<level>{message}</level> | {extra}'
 )
 
 
@@ -41,9 +41,7 @@ class LoggingSettings(BaseSettings):
         description='Log file path, relative to the backend root',
     )
     rotation: str = Field(default='00:00', description='Log file rotation threshold')
-    retention: str = Field(
-        default='7 days', description='How long rotated files are kept'
-    )
+    retention: str = Field(default='7 days', description='How long rotated files are kept')
     compression: str = Field(default='zip', description='Compression for rotated files')
     serialize: bool = Field(default=False, description='Emit logs as JSON')
 
@@ -82,9 +80,7 @@ class Settings(BaseSettings):
     app_name: str = Field('fami Backend', description='FastAPI application title')
     app_version: str = Field('-', description='Version reported by the API')
     environment: str = Field('development', description='Environment name')
-    debug: bool = Field(
-        default=False, description='Enable loguru backtrace/diagnose output'
-    )
+    debug: bool = Field(default=False, description='Enable Loguru backtraces')
 
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     server: ServerSettings = Field(default_factory=ServerSettings)
@@ -96,6 +92,11 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra='ignore',
     )
+
+    @property
+    def json_logs(self) -> bool:
+        """Always emit structured logs in production."""
+        return self.environment.strip().lower() in {'production', 'prod'} or self.log.serialize
 
 
 @lru_cache

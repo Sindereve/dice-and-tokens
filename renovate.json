@@ -1,0 +1,28 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "baseBranchPatterns": ["dev"],
+  "branchPrefix": "chore/renovate-",
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "repo",
+  "automerge": false,
+  "ignoreUnstable": true,
+  "dependencyDashboard": { "enabled": true },
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "automerge": false
+  },
+  "packageRules": [
+    {
+      "description": "Require approval before proposing major upgrades",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Review Expo and React Native compatibility before updating",
+      "matchFileNames": ["frontend/package.json"],
+      "matchPackageNames": ["expo", "expo-*", "@expo/**", "react", "react-dom", "react-native", "react-native-*", "@react-native/**"],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import sys
+from datetime import UTC
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -13,20 +14,34 @@ from loguru import logger
 if TYPE_CHECKING:
     from types import FrameType
 
-    from src.config.config import Settings
+    from loguru import Record
 
-_configured_pids: set[int] = set()
+    from src.config.config import Settings
 
 
 class InterceptHandler(logging.Handler):
     """Forward standard library logging records to loguru."""
 
+    def __init__(self) -> None:
+        """Track the process that installed this handler."""
+        super().__init__()
+        self.pid = os.getpid()
+
     def emit(self, record: logging.LogRecord) -> None:
         """Forward a standard library log record to loguru."""
+        if record.name in {'uvicorn.access', 'httpx', 'httpx2'}:
+            # The request middleware replaces access logs containing raw URLs.
+            return
         try:
             level: str | int = logger.level(record.levelname).name
         except ValueError:
             level = record.levelno
+
+        if record.exc_info and record.exc_info[0]:
+            logger.bind(
+                error_type=record.exc_info[0].__name__, source=record.name, line=record.lineno
+            ).log(level, 'Standard logger exception')
+            return
 
         frame: FrameType | None = logging.currentframe()
         depth = 2
@@ -34,9 +49,7 @@ class InterceptHandler(logging.Handler):
             frame = frame.f_back
             depth += 1
 
-        logger.opt(depth=depth, exception=record.exc_info).log(
-            level, record.getMessage()
-        )
+        logger.opt(depth=depth, exception=record.exc_info).log(level, record.getMessage())
 
 
 def setup_logging(settings: Settings) -> None:
@@ -47,18 +60,30 @@ def setup_logging(settings: Settings) -> None:
     FastAPI lifespan (uvicorn re-imports the app in spawned worker processes).
     """
     pid = os.getpid()
-    if pid in _configured_pids:
+    if any(
+        isinstance(handler, InterceptHandler) and handler.pid == pid
+        for handler in logging.getLogger().handlers
+    ):
         return
 
+    def enrich(record: Record) -> None:
+        record['time'] = record['time'].astimezone(UTC)
+        record['extra'].update(
+            service=settings.app_name,
+            version=settings.app_version,
+            environment=settings.environment,
+        )
+
     logger.remove()
+    logger.configure(patcher=enrich)
 
     logger.add(
         sys.stderr,
         level=settings.log.level,
         format=settings.log.format,
-        serialize=settings.log.serialize,
+        serialize=settings.json_logs,
         backtrace=settings.debug,
-        diagnose=settings.debug,
+        diagnose=False,
     )
 
     if settings.log.file:
@@ -70,9 +95,9 @@ def setup_logging(settings: Settings) -> None:
             log_file,
             level=settings.log.level,
             format=settings.log.format,
-            serialize=settings.log.serialize,
+            serialize=settings.json_logs,
             backtrace=settings.debug,
-            diagnose=settings.debug,
+            diagnose=False,
             rotation=settings.log.rotation,
             retention=settings.log.retention,
             compression=settings.log.compression,
@@ -86,5 +111,3 @@ def setup_logging(settings: Settings) -> None:
         stdlib_logger = logging.getLogger(name)
         stdlib_logger.handlers = [InterceptHandler()]
         stdlib_logger.propagate = False
-
-    _configured_pids.add(pid)

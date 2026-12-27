@@ -1,0 +1,36 @@
+name: Технический долг
+description: Описать проблему, последствия и план устранения
+labels: ["tech-debt"]
+body:
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Приоритет
+      options:
+        - P0 — немедленно, блокирует релиз
+        - P1 — ближайшая итерация
+        - P2 — в течение трёх итераций
+        - P3 — по приоритету
+    validations:
+      required: true
+  - type: textarea
+    id: cause
+    attributes:
+      label: Причина
+      description: Где возник долг и почему он появился?
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Последствия
+      description: На кого влияет проблема и чем обоснован приоритет?
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: План устранения
+      description: Что изменить, когда и как проверить результат?
+    validations:
+      required: true

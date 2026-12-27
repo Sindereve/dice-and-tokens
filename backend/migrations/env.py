@@ -24,9 +24,7 @@ def migrate(connection: Connection) -> None:
 
 async def run() -> None:
     """Use a short-lived connection outside the web server pool."""
-    engine = create_async_engine(
-        database_url(DatabaseSettings()), poolclass=pool.NullPool
-    )
+    engine = create_async_engine(database_url(DatabaseSettings()), poolclass=pool.NullPool)
     try:
         async with engine.connect() as connection:
             await connection.run_sync(migrate)

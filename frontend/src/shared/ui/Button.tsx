@@ -1,32 +1,60 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, space, type } from '@/shared/theme';
+import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { OPACITY, RADIUS, SIZE, SPACE, useTheme } from '@/shared/theme';
+import { Text } from './Text';
+
+type Props = {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  variant?: 'primary' | 'secondary';
+};
 
 export function Button({
   label,
   onPress,
-  disabled,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled: boolean;
-}) {
+  disabled = false,
+  loading = false,
+  variant = 'primary',
+}: Props) {
+  const { colors } = useTheme();
+  const blocked = disabled || loading;
+  const primary = variant === 'primary';
+  const tone = primary ? 'onPrimary' : 'primary';
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={disabled}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: blocked, busy: loading }}
+      disabled={blocked}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { opacity: disabled || pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: primary ? colors.primary : colors.soft },
+        pressed && styles.pressed,
+        disabled && !loading && styles.disabled,
+      ]}
     >
-      <Text style={styles.text}>{label}</Text>
+      {loading && <ActivityIndicator color={colors[tone]} />}
+      <Text variant="button" tone={tone} style={styles.text}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
+
 const styles = StyleSheet.create({
+  disabled: { opacity: OPACITY.disabled },
+  pressed: { opacity: OPACITY.pressed },
   button: {
-    padding: space.medium,
-    backgroundColor: colors.primary,
-    borderRadius: 18,
+    minHeight: SIZE.touch,
+    minWidth: SIZE.touch,
+    padding: SPACE.medium,
+    borderRadius: RADIUS.button,
     alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: SPACE.small,
   },
-  text: { fontSize: type.body, color: colors.card, fontWeight: '600', textAlign: 'center' },
+  text: { flexShrink: 1, textAlign: 'center' },
 });

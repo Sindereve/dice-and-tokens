@@ -1,0 +1,19 @@
+name: Release changelog
+on:
+  push:
+    tags: ['v*.*.*', '*/v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Generate release changelog
+        run: bash .github/scripts/changelog.sh "$GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"

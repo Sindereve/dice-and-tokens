@@ -1,22 +1,21 @@
-# .pre-commit-config.yaml
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6 # <-> 'ruff --version'
+  - repo: local
     hooks:
       - id: ruff-check
+        name: Ruff lint (backend)
+        language: system
+        entry: uv run --directory backend --locked ruff check .
+        files: ^backend/
+        pass_filenames: false
       - id: ruff-format
-
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.19.0
-    hooks:
+        name: Ruff formatting (backend)
+        language: system
+        entry: uv run --directory backend --locked ruff format --check .
+        files: ^backend/
+        pass_filenames: false
       - id: mypy
-        additional_dependencies:
-          - "fastapi[standard]>=0.165.0"
-          - "loguru>=0.8.0"
-          - "sqlalchemy[asyncio]>=2,<3"
-          - "alembic>=1.20.1"
-          - "pytest>=9.2.0"
-          - "pytest-asyncio>=1.5.0"
-          - "pydantic-settings>=2.16.3"
-          - "uvicorn>=0.55.0"
-        args: ["--config-file=backend/pyproject.toml", "--explicit-package-bases"]
+        name: Strict types (backend)
+        language: system
+        entry: uv run --directory backend --locked mypy src migrations main.py dev.py tests
+        files: ^backend/
+        pass_filenames: false

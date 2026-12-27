@@ -1,0 +1,29 @@
+name: Задача итерации
+description: Описать результат, границы и проверку задачи
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Результат и границы
+      description: Для кого и что изменится? Что останется за рамками задачи?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии приёмки
+      description: Опишите исходные условия, действие и наблюдаемый результат, включая ошибки и права доступа.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Зависимости и открытые решения
+      description: Укажите связанные задачи, ADR и решения, которые нужно согласовать.
+  - type: textarea
+    id: verification
+    attributes:
+      label: Способ проверки
+      description: Какие тесты и ручные сценарии подтвердят результат?
+    validations:
+      required: true
