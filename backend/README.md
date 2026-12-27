@@ -1,5 +1,8 @@
 # Backend fami
 
+[Стандарты кода backend](../docs/backend-standards.md) · [Правила работы с БД](../docs/database.md) · [REST API](../docs/rest-api.md)
+[Стандарты тестирования](../docs/testing.md)
+
 Для локальной разработки нужны Python 3.14, uv, Docker с Compose v2 и curl.
 Установите Python командой `uv python install 3.14`. Команды ниже выполняются
 из корня репозитория, если явно не указан каталог `backend`.
@@ -19,6 +22,7 @@
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | 5 постоянных и до 10 дополнительных соединений на процесс |
 | `SERVER_HOST`, `SERVER_PORT` | Адрес и порт локального сервера |
 | `LOG_LEVEL`, `LOG_SERIALIZE` | Уровень логов и вывод JSON |
+| `ENVIRONMENT` | При `production` или `prod` логи всегда пишутся в JSON независимо от `LOG_SERIALIZE` |
 
 В контейнерах приложение и Alembic используют `postgres:5432`.
 В необязательном корневом `.env` задаются `IMAGE_TAG`, `BACKEND_PORT` и
@@ -41,11 +45,14 @@ docker compose ps -a
 docker compose logs migrate backend
 curl -f http://localhost:8000/health
 curl -f http://localhost:8000/ready
+curl -f http://localhost:8000/metrics
 docker compose exec postgres psql -U fami -d fami
 ```
 
 `GET /health` проверяет процесс. `GET /ready` выполняет `SELECT 1` с таймаутом
 три секунды и возвращает 200 при успехе или 503 при недоступности базы.
+`GET /metrics` отдаёт [метрики Prometheus](../docs/observability.md).
+Для поиска записи запроса в журнале используйте заголовок ответа `X-Request-ID`.
 Для остановки используйте `docker compose down`. Ключ `-v` удаляет тома с данными.
 
 Для разработки с автоматической перезагрузкой запустите только PostgreSQL.
@@ -66,7 +73,7 @@ uv run python dev.py
 сгенерированные операции и обратимость изменений до применения.
 
 ```bash
-uv run alembic revision --autogenerate -m "описание изменения"
+uv run alembic revision --autogenerate -m "describe the change"
 uv run alembic upgrade head
 uv run alembic current
 uv run alembic check
@@ -94,15 +101,26 @@ docker compose exec postgres createdb -U fami fami_test
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run mypy src migrations main.py dev.py
-uv run pytest tests/unit
+uv run lint-imports --no-cache
+uv run mypy src migrations main.py dev.py tests
+uv run pytest tests/unit tests/contract
 uv run pytest tests/integration
-uv run pytest
+bash scripts/test-coverage.sh
 ```
 
 Установка Git-хука описана в [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Резервное копирование
+
+[Регламент восстановления](../docs/recovery.md) описывает проверку до выпуска.
+Для повторения проверки CI в одноразовом тестовом кластере PostgreSQL 18
+с уже применёнными миграциями выполните из каталога `backend` команду
+`bash scripts/check-restore.sh`. Клиентам PostgreSQL нужны переменные libpq
+`PGHOST`, `PGPORT` и `PGUSER`, доступ к `fami_test` и право создавать базы.
+Подключения к `fami_test` на время копирования должны быть закрыты.
+Для изолированного контейнера CI используются его локальный сокет и роль fami.
+
+### Ручная проверка через Compose
 
 Для проверки восстановления используйте отдельную новую базу. Выполняйте
 команды из корня, сохраняя архив за пределами репозитория.
