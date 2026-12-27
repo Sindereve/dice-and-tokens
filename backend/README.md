@@ -1,133 +1,120 @@
-# Backend service
+# Backend fami
 
-FastAPI backend service.
+Для локальной разработки нужны Python 3.14, uv, Docker с Compose v2 и curl.
+Установите Python командой `uv python install 3.14`. Команды ниже выполняются
+из корня репозитория, если явно не указан каталог `backend`.
 
-## Requirements
+## Настройки
 
-- Python 3.14
-- [uv](https://docs.astral.sh/uv/) (package and environment manager)
+При первом запуске выполните `cp -n backend/.env.example backend/.env`.
+Измените `DB_PASSWORD` до инициализации PostgreSQL. Если файл существовал,
+перенесите в него недостающие настройки из примера. Не добавляйте файлы
+`.env` и резервные копии в Git.
 
-## Installation
+| Переменная в `backend/.env` | Назначение |
+| --- | --- |
+| `DB_HOST`, `DB_PORT` | Адрес для локального Python, по умолчанию localhost и 5432 |
+| `DB_NAME`, `DB_USER` | База разработки и пользователь, по умолчанию fami |
+| `DB_PASSWORD` | Обязательный пароль для локального PostgreSQL |
+| `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | 5 постоянных и до 10 дополнительных соединений на процесс |
+| `SERVER_HOST`, `SERVER_PORT` | Адрес и порт локального сервера |
+| `LOG_LEVEL`, `LOG_SERIALIZE` | Уровень логов и вывод JSON |
 
-From the `backend/` directory:
+В контейнерах приложение и Alembic используют `postgres:5432`.
+В необязательном корневом `.env` задаются `IMAGE_TAG`, `BACKEND_PORT` и
+`POSTGRES_PORT`. При изменении порта базы укажите тот же порт в `DB_PORT`
+для локального Python. База публикуется только на 127.0.0.1.
+
+PostgreSQL использует начальные имя, пользователя и пароль при первом создании
+тома. Изменение файла настроек не меняет пароль в существующей базе.
+Примеры команд ниже рассчитаны на пользователя и базу `fami`.
+
+## Запуск
+
+Весь стек запускается одной командой. Сервис `migrate` собирает общий образ
+и выполняет `alembic upgrade head`. При ошибке миграции проверьте его логи.
 
 ```bash
-uv sync --locked --all-extras
+docker compose config -q
+docker compose up --build -d
+docker compose ps -a
+docker compose logs migrate backend
+curl -f http://localhost:8000/health
+curl -f http://localhost:8000/ready
+docker compose exec postgres psql -U fami -d fami
 ```
 
-This creates `.venv` and installs all dependencies, including the dev
-group (`pytest`, `ruff`, `mypy`, `pre-commit`). The command matches the
-one used in CI; `--locked` fails if `uv.lock` is out of date, so run
-`uv lock` after changing dependencies.
+`GET /health` проверяет процесс. `GET /ready` выполняет `SELECT 1` с таймаутом
+три секунды и возвращает 200 при успехе или 503 при недоступности базы.
+Для остановки используйте `docker compose down`. Ключ `-v` удаляет тома с данными.
 
-## Environment variables
-
-Configuration is read from environment variables (and optionally a `.env`
-file) by `pydantic-settings` see in `src/config/config.py`. 
-
-Copy the example file and adjust the values:
+Для разработки с автоматической перезагрузкой запустите только PostgreSQL.
+Перед этим остановите контейнер backend, если он занимает порт 8000.
 
 ```bash
-cp .env.example .env
-```
-
-Logging is configured with [loguru](https://github.com/Delgan/loguru).
-Logs always go to stderr and to `src/logs/YYYY-MM-DD.log`.
-
-## API
-
-The service exposes `GET /health`. Add application endpoints under `/api/v1`
-in `src/api/v1/`.
-
-## Running the server
-
-### Development
-
-The service reads `SERVER_HOST`, `SERVER_PORT` and `LOG_LEVEL` from `.env`
-(or the environment). Start it with auto-reload enabled:
-
-```bash
+docker compose up -d --wait postgres
+cd backend
+uv sync --locked
+uv run alembic upgrade head
 uv run python dev.py
 ```
 
-`dev.py` always runs a single process with reload enabled; use it only for
-local development.
+## Миграции
 
-### Production
-
-Run uvicorn directly with the required host, port and number of workers:
-
-```bash
-uv run uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
-```
-
-## Docker
-
-The `Dockerfile` builds a production image: multi-stage, dependencies
-installed from `uv.lock`, and the service runs as a non-root user.
-
-Build and run from the repository root:
+Выполняйте команды в каталоге `backend`. Наследуйте модели от `src.db.base.Base`
+и импортируйте модули моделей при загрузке окружения Alembic. Проверьте
+сгенерированные операции и обратимость изменений до применения.
 
 ```bash
-docker build -t fami-backend ./backend
-docker run --rm -p 8000:8000 fami-backend
+uv run alembic revision --autogenerate -m "описание изменения"
+uv run alembic upgrade head
+uv run alembic current
+uv run alembic check
 ```
 
-Or use Compose, which also persists logs in a named volume:
+Для проверки отката на тестовой базе выполните `DB_NAME=fami_test uv run alembic downgrade -1`
+и затем `DB_NAME=fami_test uv run alembic upgrade head`. Откат может удалять данные.
+
+В обработчиках FastAPI используйте `SessionDep`. Сервис управляет транзакцией
+через `async with session.begin()`. При закрытии сессии незавершённая транзакция
+откатывается.
+
+## Тесты и проверки
+
+Один раз создайте отдельную базу в работающем PostgreSQL.
 
 ```bash
-cp backend/.env.example backend/.env   # app settings
-cp .env.example .env                   # compose settings
-docker compose up --build
-docker compose logs -f backend
-docker compose down
+docker compose exec postgres createdb -U fami fami_test
 ```
 
-Environment is configured in two places:
-
-- `backend/.env` (application settings) is passed into the container via
-  Compose `env_file`.
-- The root `.env` is used only by Compose for `${BACKEND_PORT}` and
-  `${IMAGE_TAG}` substitution.
-
-Values under `environment:` in `docker-compose.yml` take precedence over
-`env_file`, and the image defaults are used when neither is set. As a result,
-`SERVER_HOST=0.0.0.0` and `SERVER_PORT=8000` are always pinned inside the
-container. The API listens on port `8000` inside the container; change the
-published host port with `BACKEND_PORT` (for example,
-`BACKEND_PORT=8080 docker compose up`), not with `SERVER_PORT`.
-
-Inspect the final configuration with `docker compose config`.
-
-Uvicorn starts with a single worker. To use more workers, override the
-command in Compose or `docker run`, for example:
+В каталоге `backend` выполните проверки. Модульным тестам достаточно настроек
+без запущенной БД. Интеграционные тесты применяют миграции в `fami_test`
+и откатывают транзакцию каждого теста. Имя `fami_test` зарезервировано для тестов.
 
 ```bash
-docker run --rm -p 8000:8000 fami-backend \
-  uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src migrations main.py dev.py
+uv run pytest tests/unit
+uv run pytest tests/integration
+uv run pytest
 ```
 
-## Code quality checks
+Установка Git-хука описана в [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-Configured via `pre-commit`, runs automatically on `git commit`.
-Manual run across all files:
+## Резервное копирование
+
+Для проверки восстановления используйте отдельную новую базу. Выполняйте
+команды из корня, сохраняя архив за пределами репозитория.
 
 ```bash
-cd ..
-backend/.venv/bin/pre-commit run --config backend/.pre-commit-config.yaml --all-files
+umask 077
+backup=$(mktemp "$HOME/fami-XXXXXXXX.dump")
+docker compose exec -T postgres pg_dump -U fami -Fc fami > "$backup"
+docker compose exec postgres createdb -U fami fami_restore
+docker compose exec -T postgres pg_restore -U fami --exit-on-error -d fami_restore < "$backup"
+docker compose exec postgres psql -U fami -d fami_restore -c 'SELECT * FROM alembic_version'
 ```
 
-Individually:
-
-```bash
-uv run ruff check .             # linter
-uv run ruff format .            # formatter
-uv run mypy src main.py dev.py  # type checking
-uv run pytest                   # tests
-```
-
-> **Note.** ruff and mypy run in isolated pre-commit environments.
-> For mypy, runtime deps (`fastapi`, `uvicorn`, `pydantic-settings`,
-> `loguru`) are listed in `additional_dependencies` in
-> `.pre-commit-config.yaml` — when adding new runtime dependencies,
-> duplicate them there.
+Сравните версию схемы с исходной базой. Для повторной проверки выберите
+новое имя базы восстановления.

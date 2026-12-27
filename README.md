@@ -14,32 +14,26 @@ fami — мобильное приложение для двоих. В перв�
 
 [Концепция и план трёх итераций до первого релиза](docs/fami.md)
 
-## Docker
+## Локальный запуск
 
-Build and run the backend with Docker Compose:
-
-```bash
-docker compose up --build
-```
-
-See [backend/README.md](backend/README.md)
-for standalone image usage and configuration.
-
-## Configuration
-
-Compose reads two optional files:
-
-- `backend/.env` — application settings (`LOG_LEVEL`, `LOG_SERIALIZE`, ...);
-  copy it from `backend/.env.example`.
-- `.env` — Compose-only values (`BACKEND_PORT`, `IMAGE_TAG`); copy it from
-  `.env.example`.
-
-Service `environment:` entries override `env_file` values, and image
-defaults are the fallback. `SERVER_HOST`/`SERVER_PORT` are pinned inside the
-container; use `BACKEND_PORT` to change the published port.
-
-Inspect the resolved configuration with:
+Установите Docker с Compose v2. При первом запуске из корня репозитория
+создайте файл настроек, если его ещё нет.
 
 ```bash
-docker compose config
+cp -n backend/.env.example backend/.env
 ```
+
+Задайте в `backend/.env` собственный `DB_PASSWORD` до создания базы.
+Если файл уже существовал, добавьте недостающие переменные из раздела
+PostgreSQL в примере. Затем запустите окружение.
+
+```bash
+docker compose up --build -d
+curl -f http://localhost:8000/ready
+```
+
+Compose запускает PostgreSQL 18, применяет миграции и запускает FastAPI.
+Дождитесь готовности сервера перед проверкой. Команда `docker compose down`
+останавливает окружение и сохраняет данные в именованном томе.
+
+[Запуск без контейнера backend, тесты, миграции и резервные копии](backend/README.md)
