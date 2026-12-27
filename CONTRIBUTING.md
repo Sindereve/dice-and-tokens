@@ -1,4 +1,16 @@
-# Contributing
+# Contributing to fami
+
+## Development workflow
+
+Branch from `dev` and open pull requests against `dev`. Reserve `main` for releases.
+See the [three-iteration plan](docs/fami.md) for the mobile app and API scope.
+
+Set up the backend and install the Git hook from the repository root.
+
+```bash
+uv sync --project backend --locked
+backend/.venv/bin/pre-commit install --config backend/.pre-commit-config.yaml
+```
 
 ## Commits
 
@@ -37,4 +49,4 @@ Rules that apply everywhere:
 ## Services
 
 - **Backend** - setup and checks: [`backend/README.md`](backend/README.md)
-- **Frontend** - setup and checks: [`frontend/README.md`](frontend/README.md)
+- **Mobile app** - [development plan](frontend/README.md)

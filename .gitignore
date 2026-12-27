@@ -39,7 +39,7 @@ pip-delete-this-directory.txt
 # Application logs
 backend/src/logs/
 
-# LLM connection saved through the API (contains the API key)
+# Local backend data
 backend/data/
 
 # Unit test / coverage reports
