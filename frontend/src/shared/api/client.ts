@@ -1,4 +1,4 @@
 import { create } from 'axios';
-import { apiUrl } from '@/shared/config';
+import { API_URL } from '@/shared/config';
 
-export const client = create({ baseURL: apiUrl, timeout: 10_000 });
+export const client = create({ baseURL: API_URL, timeout: 10_000 });

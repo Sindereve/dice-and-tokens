@@ -5,6 +5,7 @@ module.exports = {
   scheme: 'fami',
   version: '0.1.0',
   orientation: 'portrait',
+  userInterfaceStyle: 'automatic',
   platforms: ['android', 'ios'],
   ios: {
     bundleIdentifier: 'app.fami.mobile',
