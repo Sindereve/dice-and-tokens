@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>fami · Первая идея</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #fbf7f0;
+      --card: white;
+      --ink: #382942;
+      --muted: #706475;
+      --primary: #603c75;
+      --on: white;
+      --soft: #efe6f6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #241e2e;
+        --card: #342c40;
+        --ink: #fff6ed;
+        --muted: #cabccd;
+        --primary: #d7bbef;
+        --on: #331f44;
+        --soft: #473650;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 490px;
+      padding: 12px 20px 40px;
+      background: var(--paper);
+      color: var(--ink);
+      font:
+        16px/1.5 Manrope,
+        system-ui,
+        sans-serif;
+    }
+    header,
+    nav,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    header strong {
+      font-size: 30px;
+      letter-spacing: -2px;
+      color: var(--primary);
+    }
+    small,
+    p,
+    footer {
+      color: var(--muted);
+    }
+    button,
+    input {
+      font: inherit;
+      border: 0;
+      border-radius: 16px;
+      min-height: 48px;
+      padding: 12px;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+      background: transparent;
+      color: var(--primary);
+      font-weight: 650;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    nav {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 4px;
+      margin: 12px 0 24px;
+    }
+    nav button {
+      flex: 1;
+    }
+    [aria-pressed="true"],
+    .primary {
+      background: var(--primary);
+      color: var(--on);
+    }
+    main button {
+      width: 100%;
+      margin-top: 10px;
+    }
+    .secondary {
+      background: var(--soft);
+    }
+    h1 {
+      font-size: 30px;
+      letter-spacing: -1px;
+      line-height: 1.15;
+      margin: 18px 0 8px;
+      outline: none;
+    }
+    h2 {
+      font-size: 17px;
+      margin: 22px 0 8px;
+    }
+    p {
+      margin: 8px 0 18px;
+    }
+    article,
+    .choice,
+    form {
+      padding: 18px;
+      background: var(--card);
+      border-radius: 24px;
+      margin: 10px 0;
+      overflow-wrap: anywhere;
+    }
+    article,
+    .choice {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    article span,
+    .choice span {
+      flex: 1;
+    }
+    article small {
+      display: block;
+      margin-top: 4px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+    }
+    input {
+      background: var(--paper);
+      color: var(--ink);
+      width: 100%;
+      margin-top: 8px;
+      border: 1px solid var(--muted);
+    }
+    input[type="radio"] {
+      width: 22px;
+      min-height: 22px;
+      accent-color: var(--primary);
+      margin: 0;
+      flex-shrink: 0;
+    }
+    .choice {
+      cursor: pointer;
+      min-height: 70px;
+    }
+    .choice:has(:checked) {
+      outline: 2px solid var(--primary);
+    }
+    svg {
+      width: 100%;
+      display: block;
+      border-radius: 24px;
+    }
+    footer {
+      margin-top: 30px;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+  </style>
+  <header>
+    <strong>fami</strong><small>Прототип · F01</small
+    ><button id="reset">Сначала</button>
+  </header>
+  <nav aria-label="Тестовый аккаунт">
+    <button id="lena">Лена</button><button id="sasha">Саша</button>
+  </nav>
+  <main></main>
+  <footer>Только вымышленные данные · Без отправки</footer>
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const main = $("main");
+    let role, ideas, selected, state, picking;
+    function reset() {
+      role = "lena";
+      ideas = ["Пикник у озера"];
+      selected = null;
+      state = "draft";
+      picking = false;
+      render();
+    }
+    function switchTo(name) {
+      role = name;
+      render();
+    }
+    $("#reset").onclick = reset;
+    $("#lena").onclick = () => switchTo("lena");
+    $("#sasha").onclick = () => switchTo("sasha");
+
+    function element(tag, text, parent = main) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      parent.append(el);
+      return el;
+    }
+    function action(text, fn, style = "primary") {
+      const button = element("button", text);
+      button.className = style;
+      button.onclick = fn;
+      return button;
+    }
+    function heading(title, description) {
+      const h = element("h1", title);
+      h.tabIndex = -1;
+      element("p", description);
+    }
+    function ideaCard(id, info, selectable = false) {
+      const origin = id === 0 ? "Была в подборке" : "Только что добавлена";
+      const hint =
+        ideas[0] === ideas[1]
+          ? [origin, info].filter(Boolean).join(" · ")
+          : info;
+      card(ideas[id], hint, selectable ? id : null);
+    }
+    function card(title, info, index = null) {
+      const item = element(index === null ? "article" : "label", "");
+      if (index !== null) item.className = "choice";
+      if (index !== null) {
+        const input = element("input", "", item);
+        input.type = "radio";
+        input.name = "idea";
+        input.checked = selected === index;
+        input.onchange = () => {
+          selected = index;
+          $("#preview").disabled = false;
+        };
+      }
+      const name = element("span", title, item);
+      element("small", info, name);
+    }
+    function compose() {
+      main.innerHTML = `<svg viewBox="0 0 400 134" aria-hidden="true">
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#dbc8f3"/><stop offset="1" stop-color="#ffdac1"/></linearGradient></defs>
+  <rect width="400" height="134" fill="url(#sky)"/>
+  <circle cx="269" cy="59" r="35" fill="#fff6cf"/>
+  <path fill="#ac87b2" d="M0 52Q66 17 154 70T310 69T400 53V134H0Z"/>
+  <path fill="#745483" d="M0 68Q80 39 163 88T370 73L400 68V134H0Z"/>
+  <path fill="#ffc3ac" d="M0 96H400V134H0Z"/>
+  <path stroke="#fff6cf" stroke-width="3" stroke-linecap="round" d="M243 101h53m-37 8h22m-37 9h49"/>
+  <path fill="#422c55" d="M0 88Q65 90 178 134H0ZM400 95Q359 107 323 134H400ZM53 105L76 40L99 105ZM93 113L110 66L127 113Z"/>
+  <path fill="none" stroke="#603c75" stroke-width="2" d="M156 35q6 -3 11 4q4 -7 11 -4m9 -11q4 -2 8 3q3 -5 8 -3"/>
+  </svg>`;
+      heading(
+        "Мои идеи",
+        "Сохраните идею для двоих. Пока её видите только вы.",
+      );
+      const form = element("form", "");
+      const label = element("label", "Название идеи", form);
+      const input = element("input", "", label);
+      input.placeholder = "Например, кино под звёздами";
+      input.required = true;
+      const submit = element("button", "Сохранить идею", form);
+      submit.className = "primary";
+      submit.disabled = true;
+      input.oninput = () => (submit.disabled = !input.value.trim());
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        if (!input.value.trim()) return;
+        ideas.push(input.value.trim());
+        render();
+      };
+      element("h2", "Уже в подборке");
+      card(ideas[0], "Только вы");
+    }
+    function respond(result) {
+      if (state !== "sent") return;
+      state = result;
+      render();
+    }
+    function recipient() {
+      if (state === "sent") {
+        heading(
+          "Приглашение в пару",
+          "Лена предлагает создать общее пространство. Общими станут только выбранные Леной идеи. После принятия вы оба сможете их редактировать.",
+        );
+        card("Идеи", "Категория общих записей");
+        action("Принять приглашение", () => respond("accepted"));
+        action("Отказаться", () => respond("declined"), "secondary");
+        action("Проверить просроченную ссылку", () => respond("expired"), "");
+        return;
+      }
+      const messages = {
+        draft: ["Приглашений пока нет", "Здесь появится приглашение от Лены."],
+        declined: ["Вы отказались", "Общее пространство не создано."],
+        expired: [
+          "Срок ссылки истёк",
+          "Попросите Лену создать новое приглашение.",
+        ],
+      };
+      heading(...(messages[state] ?? messages.draft));
+      action("Перейти к Лене", () => switchTo("lena"), "secondary");
+    }
+    function author() {
+      if (ideas.length === 1) return compose();
+      if (state === "preview" || state === "sent") {
+        const sent = state === "sent";
+        heading(
+          sent ? "Приглашение готово" : "Проверьте выбор",
+          "Только после принятия эта идея перейдёт в общую подборку. Вы останетесь автором.",
+        );
+        ideaCard(selected, "Станет общей");
+        ideaCard(1 - selected, "Останется личной");
+        if (sent)
+          action("Открыть приглашение как Саша", () => switchTo("sasha"));
+        else {
+          action("Создать приглашение", () => {
+            state = "sent";
+            render();
+          });
+          action(
+            "Изменить выбор",
+            () => {
+              state = "draft";
+              render();
+            },
+            "secondary",
+          );
+        }
+        return;
+      }
+      if (picking && state === "draft") {
+        heading(
+          "Какой идеей поделиться?",
+          "Выберите одну запись. Вторая останется личной.",
+        );
+        ideas.forEach((_, i) => ideaCard(i, "", true));
+        const next = action("Проверить выбор", () => {
+          state = "preview";
+          render();
+        });
+        next.id = "preview";
+        next.disabled = selected === null;
+        return;
+      }
+      heading(
+        "Мои идеи",
+        state === "draft"
+          ? "Идея сохранена. Обе записи пока видите только вы."
+          : (state === "expired"
+              ? "Срок ссылки истёк. "
+              : "Саша отклонил приглашение. ") + "Обе идеи остались личными.",
+      );
+      ideas.forEach((_, i) => ideaCard(i, "Только вы"));
+      action(
+        state === "draft" ? "Пригласить Сашу" : "Новое приглашение",
+        () => {
+          picking = true;
+          selected = null;
+          state = "draft";
+          render();
+        },
+      );
+    }
+    function render() {
+      for (const name of ["lena", "sasha"])
+        $("#" + name).setAttribute("aria-pressed", String(role === name));
+      main.replaceChildren();
+      if (state === "accepted") {
+        heading("Наши идеи", "Вы в паре. Общие идеи доступны вам обоим.");
+        card(ideas[selected], "Общая · Автор — Лена");
+        if (role === "lena") {
+          element("h2", "Мои личные идеи");
+          ideaCard(1 - selected, "Только вы");
+        }
+      } else if (role === "lena") author();
+      else recipient();
+      main.querySelector("h1").focus({ preventScroll: true });
+    }
+    reset();
+  </script>
+</html>
