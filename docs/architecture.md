@@ -148,8 +148,35 @@ User Service хранит профиль пользователя fami и реа
 
 Это целевая архитектура. Интеграции с провайдерами предстоит проверить.
 
+## Первая итерация
+
+По [ADR 0028](decisions/0028-notification-service.md) в первой итерации три
+прикладных сервиса. Для первых двух сохраняются границы
+[ADR 0021](decisions/0021-ideas-service-boundaries.md).
+User Service управляет профилями. Space Service управляет пространствами,
+членством, приглашениями, идеями и доступом к архивам. Проверка членства
+и запись идеи выполняются в одной транзакции Space Service.
+
+Notification Service получает события через RabbitMQ, управляет шаблонами,
+доставкой push и писем, а также центром уведомлений. Прикладные сервисы
+публикуют события через Transactional Outbox.
+
+```mermaid
+flowchart LR
+    App[Мобильное приложение] -->|Вход| KC[Keycloak]
+    App -->|REST| Gateway[Kong]
+    Gateway --> Users[User Service]
+    Gateway --> Space[Space Service]
+    Gateway -->|Центр уведомлений| Notify[Notification Service]
+    Users -->|Outbox| Queue[RabbitMQ]
+    Space -->|Outbox| Queue
+    Queue --> Notify
+    Notify --> DB[(PostgreSQL notifications)]
+    Notify --> Push[Push]
+    Notify --> Mail[Электронная почта]
+```
+
 ## Что ещё нужно согласовать
 
-- Границы первых сервисов, их функциональные модули и владельцев данных.
 - Правила совместимости gRPC и событийных контрактов. Для REST уже
   [согласованы правила версионирования](rest-api.md#изменения-контракта).
